@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Paradox Game App</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    * { box-sizing: border-box; }
+
+    :root {
+      --bg-main: #020308;
+      --neon-green: #35ffb2;
+      --neon-yellow: #ffe45e;
+      --neon-pink: #ff2f7d;
+      --panel-dark: rgba(5, 8, 20, 0.88);
+      --panel-soft: rgba(10, 14, 32, 0.92);
+      --border-soft: rgba(180, 255, 220, 0.25);
+      --text-soft: #e6f7ff;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #07101e, #020308 65%);
+      color: var(--text-soft);
+      overflow-x: hidden;
+    }
+
+    /* Fondo "escenario" 3D */
+    #app {
+      max-width: 520px;
+      margin: 0 auto;
+      min-height: 100vh;
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 0 0 1.5rem;
+    }
+
+    #app::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 20% 0%, rgba(255, 228, 94, 0.16), transparent 60%),
+        radial-gradient(circle at 80% 0%, rgba(53, 255, 178, 0.18), transparent 60%);
+      opacity: 1;
+      z-index: -3;
+      pointer-events: none;
+    }
+
+    #app::after {
+      content: "";
+      position: fixed;
+      left: 50%;
+      bottom: -25%;
+      width: 140%;
+      height: 55%;
+      transform: translateX(-50%) rotateX(65deg);
+      background-image:
+        linear-gradient(rgba(53,255,178,0.3) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(53,255,178,0.15) 1px, transparent 1px);
+      background-size: 40px 40px;
+      filter: drop-shadow(0 0 18px rgba(53,255,178,0.6));
+      opacity: 0.45;
+      z-index: -2;
+      pointer-events: none;
+    }
+
+    header {
+      padding: 1.1rem 0.9rem 0.3rem;
+      text-align: center;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      letter-spacing: 0.26em;
+      text-transform: uppercase;
+      color: #ffffff;
+      text-shadow:
+        0 0 6px rgba(53,255,178,0.8),
+        0 0 18px rgba(53,255,178,0.5);
+    }
+
+    header h1 span {
+      display: block;
+      font-size: 0.7rem;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.7);
+      margin-top: 0.35rem;
+    }
+
+    .screen {
+      flex: 1 1 auto;
+      padding: 0.4rem 0.9rem 0.6rem;
+      display: none;
+      animation: fadeIn 0.22s ease-out;
+    }
+    .screen.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    h2 {
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      margin: 0 0 0.4rem;
+      color: #fdfdfd;
+    }
+
+    .sub {
+      font-size: 0.78rem;
+      color: #d2e8ff;
+      margin-bottom: 0.6rem;
+    }
+
+    textarea, input, select, button {
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+
+    textarea, input, select {
+      width: 100%;
+      padding: 0.5rem 0.7rem;
+      border-radius: 10px;
+      border: 1px solid rgba(180, 255, 220, 0.4);
+      background: rgba(3, 6, 18, 0.92);
+      color: #f8feff;
+      outline: none;
+      box-shadow: 0 0 0 1px rgba(3, 0, 10, 0.6);
+    }
+
+    textarea {
+      min-height: 130px;
+      resize: vertical;
+    }
+
+    button {
+      cursor: pointer;
+      border-radius: 999px;
+      border: none;
+      padding: 0.55rem 1.4rem;
+      margin-top: 0.6rem;
+      background: linear-gradient(135deg, var(--neon-green), var(--neon-yellow));
+      color: #031012;
+      font-weight: 700;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      box-shadow:
+        0 0 10px rgba(53,255,178,0.6),
+        0 0 24px rgba(255,228,94,0.5);
+      transition: transform 0.08s ease-out, box-shadow 0.08s ease-out, filter 0.08s ease-out;
+    }
+
+    button:active {
+      transform: translateY(1px) scale(0.98);
+      filter: brightness(0.97);
+      box-shadow:
+        0 0 6px rgba(53,255,178,0.5),
+        0 0 18px rgba(255,228,94,0.4);
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: default;
+      box-shadow: none;
+    }
+
+    button.secondary {
+      background: radial-gradient(circle at top, rgba(255,255,255,0.12), rgba(10,14,32,0.98));
+      color: #f0f8ff;
+      border: 1px solid rgba(255,255,255,0.18);
+      box-shadow: 0 0 10px rgba(0,0,0,0.5);
+    }
+
+    .small { font-size: 0.78rem; color: #c9ddff; }
+    .error { color: #ff7b96; font-size: 0.8rem; margin-top: 0.35rem; }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin-top: 0.5rem;
+    }
+
+    .chip {
+      padding: 0.24rem 0.9rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      background: radial-gradient(circle at top, rgba(255,255,255,0.16), rgba(8,10,26,0.95));
+      border: 1px solid rgba(180,255,220,0.4);
+      white-space: nowrap;
+      box-shadow: 0 0 10px rgba(0,0,0,0.6);
+    }
+
+    .chip.verde {
+      border-color: rgba(53,255,178,0.9);
+      color: #c8ffeb;
+      text-shadow: 0 0 6px rgba(53,255,178,0.9);
+    }
+
+    .chip.amarillo {
+      border-color: rgba(255,228,94,0.9);
+      color: #fff7c7;
+      text-shadow: 0 0 6px rgba(255,228,94,0.8);
+    }
+
+    .chip.free {
+      border-style: dashed;
+      opacity: 0.9;
+    }
+
+    .tag {
+      font-size: 0.7rem;
+      padding: 0.15rem 0.7rem;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.18);
+      display: inline-block;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      margin-bottom: 0.4rem;
+      background: rgba(8, 10, 26, 0.9);
+    }
+
+    .tag.verde {
+      border-color: rgba(53,255,178,0.9);
+      color: #b9ffe7;
+    }
+
+    .tag.amarillo {
+      border-color: rgba(255,228,94,0.9);
+      color: #fff4b1;
+    }
+
+    .tag.info {
+      border-color: rgba(150,180,255,0.8);
+      color: #d3ddff;
+    }
+
+    .flex-row {
+      display: flex;
+      gap: 0.5rem;
+      align-items: stretch;
+    }
+
+    @media(max-width: 480px){
+      .flex-row {
+        flex-direction: column;
+      }
+    }
+
+    .col {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    .panel {
+      background: var(--panel-dark);
+      border-radius: 18px;
+      padding: 0.7rem 0.75rem 0.6rem;
+      border: 1px solid var(--border-soft);
+      box-shadow:
+        0 10px 25px rgba(0,0,0,0.7),
+        0 0 16px rgba(53,255,178,0.1);
+      margin-bottom: 0.55rem;
+      backdrop-filter: blur(8px);
+    }
+
+    .panel-soft {
+      background: var(--panel-soft);
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.3rem 0.9rem;
+      border-radius: 999px;
+      border: 1px solid rgba(180,255,220,0.45);
+      background: radial-gradient(circle at top, rgba(255,255,255,0.12), rgba(8,10,26,0.95));
+      font-size: 0.78rem;
+      margin: 0.16rem 0.18rem;
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(0,0,0,0.7);
+    }
+
+    .pill-btn.verde { border-color: rgba(53,255,178,0.9); }
+    .pill-btn.amarillo { border-color: rgba(255,228,94,0.9); }
+
+    .pill-btn:active {
+      transform: translateY(1px) scale(0.97);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.75rem;
+      margin-top: 0.35rem;
+    }
+
+    th, td {
+      padding: 0.25rem 0.3rem;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      color: #e7f0ff;
+      font-weight: 500;
+    }
+
+    .dead {
+      opacity: 0.3;
+      text-decoration: line-through;
+    }
+
+    .hidden { display: none; }
+
+    .vs-card-wrap {
+      position: relative;
+      margin-bottom: 0.5rem;
+    }
+
+    .vs-card {
+      background: radial-gradient(circle at 15% 0%, rgba(53,255,178,0.25), transparent 55%),
+                  radial-gradient(circle at 85% 0%, rgba(255,228,94,0.25), transparent 55%),
+                  linear-gradient(145deg, #0a091a, #130b2c);
+      border-radius: 20px;
+      padding: 0.8rem 0.7rem 0.7rem;
+      border: 1px solid rgba(255,255,255,0.1);
+      box-shadow:
+        0 12px 30px rgba(0,0,0,0.9),
+        0 0 18px rgba(53,255,178,0.45),
+        0 0 22px rgba(255,228,94,0.35);
+      animation: cardPop 0.35s ease-out;
+    }
+
+    @keyframes cardPop {
+      from { transform: translateY(8px) scale(0.96); opacity: 0; }
+      to { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    .badge-round {
+      font-size: 0.7rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      opacity: 0.8;
+      margin-bottom: 0.3rem;
+    }
+
+    .battle-title {
+      font-size: 0.86rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 0.35rem;
+      color: #ffffff;
+    }
+
+    .vs-names {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .vs-names span {
+      flex: 1;
+    }
+
+    .vs-names .vs {
+      flex: 0 0 auto;
+      font-size: 0.8rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: #ffffff;
+      text-shadow:
+        0 0 8px rgba(255,255,255,0.8),
+        0 0 18px rgba(255,47,125,0.8);
+    }
+
+    .vs-name-left {
+      text-align: left;
+      color: var(--neon-green);
+      text-shadow: 0 0 6px rgba(53,255,178,0.9);
+    }
+
+    .vs-name-right {
+      text-align: right;
+      color: var(--neon-yellow);
+      text-shadow: 0 0 6px rgba(255,228,94,0.9);
+    }
+
+    .score-bar {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.4rem;
+      font-size: 0.8rem;
+    }
+
+    .score-bar span {
+      display: inline-flex;
+      align-items: brush-center;
+      gap: 0.3rem;
+    }
+
+    .dot-verde, .dot-amarillo {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+    }
+    .dot-verde { background: var(--neon-green); box-shadow: 0 0 8px rgba(53,255,178,0.8); }
+    .dot-amarillo { background: var(--neon-yellow); box-shadow: 0 0 8px rgba(255,228,94,0.8); }
+
+    .toggle-link {
+      font-size: 0.75rem;
+      text-decoration: underline;
+      cursor: pointer;
+      opacity: 0.9;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header>
+      <h1>PARADOX<span>format game</span></h1>
+    </header>
+
+    <!-- SCREEN 1: PARTICIPANTES -->
+    <div class="screen active" id="screen-setup">
+      <h2>Participantes</h2>
+      <p class="sub">
+        Escribí los nombres, uno por línea. La cantidad debe ser <b>par</b> (mínimo 4).
+      </p>
+      <textarea id="participantsInput" placeholder="Ejemplo:
+Kino
+Soft
+Crossa
+Benta
+Jimmy
+Axtian"></textarea>
+      <button id="btnCreate">Crear lobby</button>
+      <div id="setupMsg" class="small"></div>
+      <div id="setupPreview" class="chips"></div>
+    </div>
+
+    <!-- SCREEN 2: CAPITANES & DRAFT -->
+    <div class="screen" id="screen-draft">
+      <h2>Capitanes & Draft</h2>
+      <p class="sub">
+        Elegí dos capitanes y armá los equipos tocando las fichas del centro.
+      </p>
+
+      <div class="panel panel-soft">
+        <div class="flex-row">
+          <div class="col">
+            <span class="tag verde">Capitán Verde</span>
+            <select id="captainVerde"><option value="">— seleccionar —</option></select>
+          </div>
+          <div class="col">
+            <span class="tag amarillo">Capitán Amarillo</span>
+            <select id="captainAmarillo"><option value="">— seleccionar —</option></select>
+          </div>
+        </div>
+        <div class="small" style="margin-top:0.45rem;">
+          ¿Quién empieza el draft?
+          <br>
+          <label><input type="radio" name="startTeam" value="Verde" checked> Equipo Verde</label><br>
+          <label><input type="radio" name="startTeam" value="Amarillo"> Equipo Amarillo</label>
+        </div>
+        <button id="btnStartDraft">Confirmar capitanes</button>
+        <div id="draftInfo" class="small"></div>
+      </div>
+
+      <div class="flex-row">
+        <div class="col">
+          <div class="panel">
+            <span class="tag verde">Equipo Verde</span>
+            <div id="teamVerdeBox" class="chips small"></div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="panel">
+            <span class="tag amarillo">Equipo Amarillo</span>
+            <div id="teamAmarilloBox" class="chips small"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel panel-soft">
+        <span class="tag info">Jugadores libres</span>
+        <div id="freeBox" class="chips small"></div>
+        <div class="small" id="turnText" style="margin-top:0.45rem;">Esperando capitanes…</div>
+      </div>
+
+      <button id="btnGoBattles" disabled>Ir a batallas</button>
+    </div>
+
+    <!-- SCREEN 3: BATALLAS -->
+    <div class="screen" id="screen-battles">
+      <h2>Batallas</h2>
+
+      <div class="panel panel-soft">
+        <div class="score-bar">
+          <span><span class="dot-verde"></span> Verde: <b id="scoreVerde">0</b></span>
+          <span><span class="dot-amarillo"></span> Amarillo: <b id="scoreAmarillo">0</b></span>
+        </div>
+        <div class="small">
+          <span class="toggle-link" id="togglePlayers">Ver estado de jugadores</span>
+        </div>
+        <div id="playersState" class="hidden">
+          <table>
+            <thead>
+              <tr><th>MC</th><th>Eq.</th><th>Vidas</th><th>Victorias</th><th>Rondas</th></tr>
+            </thead>
+            <tbody id="playersTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="vs-card-wrap">
+          <div id="battleCard"></div>
+        </div>
+        <div id="battleControls"></div>
+        <div id="battleMsg" class="small"></div>
+      </div>
+
+      <button id="btnSkipToParadox" class="secondary">Ir a clasificación Paradox</button>
+    </div>
+
+    <!-- SCREEN 4: PARADOX -->
+    <div class="screen" id="screen-paradox">
+      <h2>Paradox</h2>
+      <p class="sub">
+        Según las batallas cargadas, estos serían los clasificados a la Paradox:
+      </p>
+      <div class="panel" style="border-color: rgba(255,47,125,0.9); box-shadow: 0 0 22px rgba(255,47,125,0.55);">
+        <button id="btnCalcParadox">Calcular clasificación</button>
+        <div class="flex-row" style="margin-top:0.7rem;">
+          <div class="col">
+            <span class="tag verde">Top 4 Verde</span>
+            <div id="paradoxVerde" class="small"></div>
+          </div>
+          <div class="col">
+            <span class="tag amarillo">Top 4 Amarillo</span>
+            <div id="paradoxAmarillo" class="small"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel panel-soft" id="paradoxBracket" style="margin-top:0.6rem;"></div>
+      <div id="paradoxScoreInfo" class="small" style="margin-top:0.4rem;"></div>
+
+      <button id="btnRestart" class="secondary">Nueva Paradox</button>
+      <div id="restartMsg" class="small"></div>
+    </div>
+  </div>
+
+<script>
+// ------- CONFIG -------
+const ROUNDS = [
+  { id: 1, name: "Ronda 1", points: 10,
+    battles: [
+      { id: "1-1", name: "Doble Tempo" },
+      { id: "1-2", name: "Kickback" },
+      { id: "1-3", name: "2vs2 Cruzado" }
+    ] },
+  { id: 2, name: "Ronda 2", points: 20,
+    battles: [
+      { id: "2-1", name: "Fluir en Techno" },
+      { id: "2-2", name: "Duelo Métrico" },
+      { id: "2-3", name: "2vs1 Cruzado" }
+    ] },
+  { id: 3, name: "Ronda 3", points: 30,
+    battles: [
+      { id: "3-1", name: "Duelo de Flow" },
+      { id: "3-2", name: "Disonantes" },
+      { id: "3-3", name: "1vs2 Cruzado" }
+    ] },
+  { id: 4, name: "Ronda 4", points: 40,
+    battles: [
+      { id: "4-1", name: "TeamBack" },
+      { id: "4-2", name: "EasyMode" },
+      { id: "4-3", name: "2vs2 Libre" }
+    ] },
+  { id: 5, name: "Ronda 5", points: 50,
+    battles: [
+      { id: "5-1", name: "Temáticas" },
+      { id: "5-2", name: "BeatMode" },
+      { id: "5-3", name: "3vs3" }
+    ] },
+  { id: 6, name: "Ronda 6", points: 60,
+    battles: [
+      { id: "6-1", name: "Duelo Intenso" },
+      { id: "6-2", name: "Personajes" },
+      { id: "6-3", name: "6vs6 Equipo vs Equipo" }
+    ] }
+];
+
+// ------- ESTADO -------
+let players = {};
+let freePlayers = [];
+let teamVerde = [];
+let teamAmarillo = [];
+let draftTurn = null;
+let teamScores = { Verde: 0, Amarillo: 0 };
+let battleIdx = { round: 0, battle: 0 };
+let battleResults = {};
+
+let paradoxBonusApplied = false;
+let paradoxChampion = null;
+
+// ------- UTIL -------
+function goScreen(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+
+function resetAll() {
+  players = {};
+  freePlayers = [];
+  teamVerde = [];
+  teamAmarillo = [];
+  draftTurn = null;
+  teamScores = { Verde: 0, Amarillo: 0 };
+  battleIdx = { round: 0, battle: 0 };
+  battleResults = {};
+  paradoxBonusApplied = false;
+  paradoxChampion = null;
+}
+
+function renderSetupPreview() {
+  const box = document.getElementById("setupPreview");
+  if (!Object.keys(players).length) { box.innerHTML = ""; return; }
+  box.innerHTML = Object.keys(players)
+    .map(n => `<span class="chip">${n}</span>`).join("");
+}
+
+// ------- SCREEN 1 -------
+function handleCreateLobby() {
+  const txt = document.getElementById("participantsInput").value;
+  const msg = document.getElementById("setupMsg");
+  resetAll();
+  msg.textContent = "";
+  const names = txt.split("\n").map(l => l.trim()).filter(l => l.length > 0);
+  const unique = [...new Set(names)];
+
+  if (unique.length < 4) {
+    msg.innerHTML = "<span class='error'>Mínimo 4 participantes.</span>";
+    return;
+  }
+  if (unique.length % 2 !== 0) {
+    msg.innerHTML = "<span class='error'>La cantidad debe ser par.</span>";
+    return;
+  }
+
+  unique.forEach(n => {
+    players[n] = { name: n, team: null, lives: 3, wins: 0, winRounds: [] };
+  });
+  freePlayers = unique.slice();
+  renderSetupPreview();
+  fillCaptainSelects();
+  buildRoundsState();
+  msg.textContent = `Lobby creado con ${unique.length} freestylers.`;
+  goScreen("screen-draft");
+}
+
+// ------- SCREEN 2 -------
+function fillCaptainSelects() {
+  const opts = ['<option value="">— seleccionar —</option>']
+    .concat(freePlayers.map(n => `<option value="${n}">${n}</option>`));
+  document.getElementById("captainVerde").innerHTML = opts.join("");
+  document.getElementById("captainAmarillo").innerHTML = opts.join("");
+  renderDraftTeams();
+}
+
+function renderDraftTeams() {
+  const vBox = document.getElementById("teamVerdeBox");
+  const aBox = document.getElementById("teamAmarilloBox");
+  vBox.innerHTML = teamVerde.length
+    ? teamVerde.map(n => `<span class="chip verde">${n}</span>`).join("")
+    : "<span class='small'>Vacío.</span>";
+  aBox.innerHTML = teamAmarillo.length
+    ? teamAmarillo.map(n => `<span class="chip amarillo">${n}</span>`).join("")
+    : "<span class='small'>Vacío.</span>";
+}
+
+function renderFreeBox() {
+  const box = document.getElementById("freeBox");
+  if (!freePlayers.length) {
+    box.innerHTML = "<span class='small'>No quedan jugadores libres.</span>";
+    return;
+  }
+  box.innerHTML = freePlayers.map(n =>
+    `<button class="pill-btn" data-name="${n}">${n}</button>`
+  ).join("");
+  box.querySelectorAll("button").forEach(btn => {
+    btn.addEventListener("click", () => handleDraftPick(btn.dataset.name));
+  });
+}
+
+function handleStartDraft() {
+  const cV = document.getElementById("captainVerde").value;
+  const cA = document.getElementById("captainAmarillo").value;
+  const info = document.getElementById("draftInfo");
+  info.textContent = "";
+  if (!cV || !cA) {
+    info.innerHTML = "<span class='error'>Elegí ambos capitanes.</span>";
+    return;
+  }
+  if (cV === cA) {
+    info.innerHTML = "<span class='error'>No puede ser el mismo capitán en ambos equipos.</span>";
+    return;
+  }
+  players[cV].team = "Verde";
+  players[cA].team = "Amarillo";
+  teamVerde = [cV];
+  teamAmarillo = [cA];
+  freePlayers = freePlayers.filter(n => n !== cV && n !== cA);
+
+  const startTeam = document.querySelector('input[name="startTeam"]:checked').value;
+  draftTurn = startTeam;
+  info.textContent = `Capitanes listos. Empieza el draft el Equipo ${draftTurn}.`;
+
+  renderDraftTeams();
+  renderFreeBox();
+  document.getElementById("turnText").innerHTML =
+    `Turno actual: <b>Equipo ${draftTurn}</b>. Tocá un jugador libre para sumarlo.`;
+}
+
+function handleDraftPick(name) {
+  if (!draftTurn) return;
+  if (!freePlayers.includes(name)) return;
+  players[name].team = draftTurn;
+  if (draftTurn === "Verde") teamVerde.push(name);
+  else teamAmarillo.push(name);
+  freePlayers = freePlayers.filter(n => n !== name);
+  renderDraftTeams();
+  renderFreeBox();
+  renderPlayersTable();
+
+  if (!freePlayers.length) {
+    document.getElementById("turnText").textContent = "Draft completado.";
+    document.getElementById("btnGoBattles").disabled = false;
+    return;
+  }
+  draftTurn = draftTurn === "Verde" ? "Amarillo" : "Verde";
+  document.getElementById("turnText").innerHTML =
+    `Turno actual: <b>Equipo ${draftTurn}</b>.`;
+}
+
+// ------- SCREEN 3: BATALLAS -------
+function buildRoundsState() {
+  battleIdx = { round: 0, battle: 0 };
+  teamScores = { Verde: 0, Amarillo: 0 };
+  battleResults = {};
+  updateScoreUI();
+  renderPlayersTable();
+  renderCurrentBattle();
+}
+
+function updateScoreUI() {
+  const v = document.getElementById("scoreVerde");
+  const a = document.getElementById("scoreAmarillo");
+  if (!v || !a) return;
+  v.textContent = teamScores.Verde;
+  a.textContent = teamScores.Amarillo;
+}
+
+function renderPlayersTable() {
+  const tbody = document.getElementById("playersTbody");
+  if (!tbody) return;
+  tbody.innerHTML = "";
+  const arr = Object.values(players).sort((a,b) => a.name.localeCompare(b.name));
+  arr.forEach(p => {
+    const tr = document.createElement("tr");
+    if (p.lives === 0) tr.classList.add("dead");
+    tr.innerHTML = `
+      <td>${p.name}</td>
+      <td>${p.team || "-"}</td>
+      <td>${p.lives}</td>
+      <td>${p.wins}</td>
+      <td>${p.winRounds.length ? p.winRounds.join(", ") : "—"}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function getCurrentBattle() {
+  if (battleIdx.round >= ROUNDS.length) return null;
+  const round = ROUNDS[battleIdx.round];
+  const battle = round.battles[battleIdx.battle];
+  return { round, battle };
+}
+
+function renderCurrentBattle() {
+  const card = document.getElementById("battleCard");
+  const controls = document.getElementById("battleControls");
+  const msg = document.getElementById("battleMsg");
+  if (!card || !controls || !msg) return;
+  msg.textContent = "";
+  const data = getCurrentBattle();
+  if (!data) {
+    card.innerHTML = "<div class='small'>No hay más batallas. Podés ir a la clasificación Paradox.</div>";
+    controls.innerHTML = "";
+    return;
+  }
+  const { round, battle } = data;
+  const totalBattles = ROUNDS.reduce((acc, r) => acc + r.battles.length, 0);
+  const flatIndex = ROUNDS.slice(0, battleIdx.round)
+    .reduce((acc, r) => acc + r.battles.length, 0) + battleIdx.battle + 1;
+
+  card.innerHTML = `
+    <div class="badge-round">${round.name} · ${round.points} pts</div>
+    <div class="vs-card">
+      <div class="small">Batalla ${flatIndex} de ${totalBattles}</div>
+      <div class="battle-title">${battle.name}</div>
+      <div class="vs-names">
+        <span class="vs-name-left" id="vsNameLeft">Equipo Verde</span>
+        <span class="vs">VS</span>
+        <span class="vs-name-right" id="vsNameRight">Equipo Amarillo</span>
+      </div>
+    </div>
+  `;
+
+  controls.innerHTML = `
+    <div class="panel panel-soft">
+      <div class="small">Elegí quiénes participan por cada equipo:</div>
+      <div class="flex-row" style="margin-top:0.35rem;">
+        <div class="col">
+          <div class="small">Equipo Verde</div>
+          <div id="checkVerde" class="chips small"></div>
+        </div>
+        <div class="col">
+          <div class="small">Equipo Amarillo</div>
+          <div id="checkAmarillo" class="chips small"></div>
+        </div>
+      </div>
+      <div class="small" style="margin-top:0.45rem;">¿Quién ganó la batalla?</div>
+      <div class="flex-row" style="margin-top:0.3rem;">
+        <div class="col">
+          <button class="secondary" id="btnWinVerde">Gana Equipo Verde</button>
+        </div>
+        <div class="col">
+          <button class="secondary" id="btnWinAmarillo">Gana Equipo Amarillo</button>
+        </div>
+      </div>
+      <button id="btnConfirmBattle">Confirmar batalla</button>
+    </div>
+  `;
+
+  const vBox = document.getElementById("checkVerde");
+  const aBox = document.getElementById("checkAmarillo");
+
+  vBox.innerHTML = teamVerde.map(n => {
+    const dead = players[n].lives <= 0;
+    return `<label class="pill-btn verde" style="${dead?'opacity:0.3; text-decoration:line-through;':''}">
+      <input type="checkbox" value="${n}" ${dead?'disabled':''} style="margin-right:0.25rem; transform:scale(1.05);">
+      ${n}
+    </label>`;
+  }).join("") || "<span class='small'>Sin jugadores.</span>";
+
+  aBox.innerHTML = teamAmarillo.map(n => {
+    const dead = players[n].lives <= 0;
+    return `<label class="pill-btn amarillo" style="${dead?'opacity:0.3; text-decoration:line-through;':''}">
+      <input type="checkbox" value="${n}" ${dead?'disabled':''} style="margin-right:0.25rem; transform:scale(1.05);">
+      ${n}
+    </label>`;
+  }).join("") || "<span class='small'>Sin jugadores.</span>";
+
+  // VS dinámico con nombres
+  function updateVsNames() {
+    const vsL = document.getElementById("vsNameLeft");
+    const vsR = document.getElementById("vsNameRight");
+    const selV = Array.from(document.querySelectorAll('#checkVerde input:checked')).map(i => i.value);
+    const selA = Array.from(document.querySelectorAll('#checkAmarillo input:checked')).map(i => i.value);
+    vsL.textContent = selV.length ? `Equipo Verde: ${selV.join(" & ")}` : "Equipo Verde";
+    vsR.textContent = selA.length ? `Equipo Amarillo: ${selA.join(" & ")}` : "Equipo Amarillo";
+  }
+
+  document.querySelectorAll('#checkVerde input, #checkAmarillo input').forEach(inp => {
+    inp.addEventListener("change", updateVsNames);
+  });
+  updateVsNames();
+
+  let winnerChosen = null;
+  document.getElementById("btnWinVerde").addEventListener("click", () => {
+    winnerChosen = "Verde";
+    msg.textContent = "Marcado: gana Equipo Verde.";
+  });
+  document.getElementById("btnWinAmarillo").addEventListener("click", () => {
+    winnerChosen = "Amarillo";
+    msg.textContent = "Marcado: gana Equipo Amarillo.";
+  });
+
+  document.getElementById("btnConfirmBattle").addEventListener("click", () => {
+    const selV = Array.from(document.querySelectorAll('#checkVerde input:checked')).map(i => i.value);
+    const selA = Array.from(document.querySelectorAll('#checkAmarillo input:checked')).map(i => i.value);
+    if (!winnerChosen) {
+      msg.innerHTML = "<span class='error'>Tenés que marcar quién ganó.</span>";
+      return;
+    }
+    if (!selV.length && !selA.length) {
+      msg.innerHTML = "<span class='error'>Seleccioná al menos un participante.</span>";
+      return;
+    }
+    const allParts = [...selV, ...selA];
+    const sinVidas = allParts.filter(n => players[n].lives <= 0);
+    if (sinVidas.length) {
+      msg.innerHTML = `<span class='error'>Estos MC ya no tienen vidas: ${sinVidas.join(", ")}.</span>`;
+      return;
+    }
+
+    allParts.forEach(n => {
+      players[n].lives = Math.max(0, players[n].lives - 1);
+    });
+    teamScores[winnerChosen] += round.points;
+    const winnersParts = winnerChosen === "Verde" ? selV : selA;
+    winnersParts.forEach(n => {
+      players[n].wins += 1;
+      players[n].winRounds.push(round.id);
+    });
+
+    battleResults[battle.id] = {
+      roundId: round.id,
+      winner: winnerChosen,
+      partsVerde: selV,
+      partsAmarillo: selA
+    };
+
+    updateScoreUI();
+    renderPlayersTable();
+    msg.textContent = "Batalla registrada. Siguiente…";
+
+    battleIdx.battle++;
+    if (battleIdx.battle >= round.battles.length) {
+      battleIdx.battle = 0;
+      battleIdx.round++;
+    }
+    setTimeout(() => renderCurrentBattle(), 320);
+  });
+}
+
+// ------- PARADOX -------
+function maxRoundFor(p) {
+  return p.winRounds.length ? Math.max(...p.winRounds) : 0;
+}
+
+function calcParadoxForTeam(teamName) {
+  const teamPlayers = Object.values(players).filter(p => p.team === teamName);
+  if (!teamPlayers.length) return { seleccionados: [], empates: [] };
+
+  const sorted = teamPlayers.slice().sort((a,b) => {
+    if (b.wins !== a.wins) return b.wins - a.wins;
+    const maxA = maxRoundFor(a);
+    const maxB = maxRoundFor(b);
+    return maxB - maxA;
+  });
+
+  const top4 = sorted.slice(0,4);
+  const empates = [];
+  if (sorted.length > 4) {
+    const ref = top4[top4.length-1];
+    const refWins = ref.wins;
+    const refMax = maxRoundFor(ref);
+    for (let i=4; i<sorted.length; i++) {
+      const p = sorted[i];
+      if (p.wins === refWins && maxRoundFor(p) === refMax) {
+        empates.push(p);
+      }
+    }
+  }
+  return { seleccionados: top4, empates };
+}
+
+function renderParadox() {
+  const vData = calcParadoxForTeam("Verde");
+  const aData = calcParadoxForTeam("Amarillo");
+  const boxV = document.getElementById("paradoxVerde");
+  const boxA = document.getElementById("paradoxAmarillo");
+  const bracketBox = document.getElementById("paradoxBracket");
+  const scoreInfo = document.getElementById("paradoxScoreInfo");
+
+  function block(data) {
+    if (!data.seleccionados.length) {
+      return "<span class='small'>Sin datos suficientes.</span>";
+    }
+    let html = "<ul style='margin:0.3rem 0 0.45rem 1rem; padding:0;'>";
+    data.seleccionados.forEach(p => {
+      html += `<li>${p.name} – victorias: ${p.wins}, ronda más alta: ${maxRoundFor(p) || "—"}</li>`;
+    });
+    html += "</ul>";
+    if (data.empates.length) {
+      html += `<div class="small" style="color:#ffb85f;">Empate en el corte: ${data.empates.map(p=>p.name).join(", ")} (duelo relámpago).</div>`;
+    }
+    return html;
+  }
+
+  boxV.innerHTML = block(vData);
+  boxA.innerHTML = block(aData);
+
+  bracketBox.innerHTML = "";
+  scoreInfo.textContent = "";
+
+  if (vData.seleccionados.length < 4 || aData.seleccionados.length < 4) {
+    bracketBox.innerHTML = "<span class='small'>Todavía no hay 4 clasificados por lado para armar las llaves.</span>";
+    return;
+  }
+
+  const vSeeds = vData.seleccionados;
+  const aSeeds = aData.seleccionados;
+
+  bracketBox.innerHTML = `
+    <div class="small">Eliminatorias Paradox: semis, finales de equipo y Gran Final (100 pts extra al equipo del campeón).</div>
+    <div class="flex-row" style="margin-top:0.6rem;">
+      <div class="col">
+        <span class="tag verde">Llave Verde</span>
+        <div class="small" style="margin-top:0.3rem;">
+          Semi 1: <b>${vSeeds[0].name}</b> vs <b>${vSeeds[3].name}</b><br>
+          <button class="secondary" id="btnV_S1_A">Gana ${vSeeds[0].name}</button>
+          <button class="secondary" id="btnV_S1_B">Gana ${vSeeds[3].name}</button>
+        </div>
+        <div class="small" style="margin-top:0.5rem;">
+          Semi 2: <b>${vSeeds[1].name}</b> vs <b>${vSeeds[2].name}</b><br>
+          <button class="secondary" id="btnV_S2_A">Gana ${vSeeds[1].name}</button>
+          <button class="secondary" id="btnV_S2_B">Gana ${vSeeds[2].name}</button>
+        </div>
+        <div class="small" style="margin-top:0.5rem;" id="vFinalBox">
+          Final Verde: (esperando ganadores de semis)
+        </div>
+      </div>
+      <div class="col">
+        <span class="tag amarillo">Llave Amarilla</span>
+        <div class="small" style="margin-top:0.3rem;">
+          Semi 1: <b>${aSeeds[0].name}</b> vs <b>${aSeeds[3].name}</b><br>
+          <button class="secondary" id="btnA_S1_A">Gana ${aSeeds[0].name}</button>
+          <button class="secondary" id="btnA_S1_B">Gana ${aSeeds[3].name}</button>
+        </div>
+        <div class="small" style="margin-top:0.5rem;">
+          Semi 2: <b>${aSeeds[1].name}</b> vs <b>${aSeeds[2].name}</b><br>
+          <button class="secondary" id="btnA_S2_A">Gana ${aSeeds[1].name}</button>
+          <button class="secondary" id="btnA_S2_B">Gana ${aSeeds[2].name}</button>
+        </div>
+        <div class="small" style="margin-top:0.5rem;" id="aFinalBox">
+          Final Amarilla: (esperando ganadores de semis)
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:0.7rem;">
+      <span class="tag info">Gran Final Paradox</span>
+      <div class="small" id="grandFinalBox" style="margin-top:0.3rem;">
+        Primero se deben definir los campeones Verde y Amarillo.
+      </div>
+      <div id="paradoxChampionInfo" class="small" style="margin-top:0.4rem;"></div>
+    </div>
+  `;
+
+  let vSemi1Winner = null;
+  let vSemi2Winner = null;
+  let aSemi1Winner = null;
+  let aSemi2Winner = null;
+  let vChampion = null;
+  let aChampion = null;
+
+  const vFinalBox = document.getElementById("vFinalBox");
+  const aFinalBox = document.getElementById("aFinalBox");
+  const grandFinalBox = document.getElementById("grandFinalBox");
+  const championInfo = document.getElementById("paradoxChampionInfo");
+
+  function updateFinalVerde() {
+    if (vSemi1Winner && vSemi2Winner && !vChampion) {
+      vFinalBox.innerHTML =
+        'Final Verde: <b>' + vSemi1Winner + '</b> vs <b>' + vSemi2Winner + '</b><br>' +
+        '<button class="secondary" id="btnV_Final_A">Gana ' + vSemi1Winner + '</button> ' +
+        '<button class="secondary" id="btnV_Final_B">Gana ' + vSemi2Winner + '</button>';
+
+      document.getElementById("btnV_Final_A").onclick = () => {
+        vChampion = vSemi1Winner;
+        vFinalBox.innerHTML = 'Campeón Verde: <b>' + vChampion + '</b>';
+        updateGrandFinal();
+      };
+      document.getElementById("btnV_Final_B").onclick = () => {
+        vChampion = vSemi2Winner;
+        vFinalBox.innerHTML = 'Campeón Verde: <b>' + vChampion + '</b>';
+        updateGrandFinal();
+      };
+    }
+  }
+
+  function updateFinalAmarillo() {
+    if (aSemi1Winner && aSemi2Winner && !aChampion) {
+      aFinalBox.innerHTML =
+        'Final Amarilla: <b>' + aSemi1Winner + '</b> vs <b>' + aSemi2Winner + '</b><br>' +
+        '<button class="secondary" id="btnA_Final_A">Gana ' + aSemi1Winner + '</button> ' +
+        '<button class="secondary" id="btnA_Final_B">Gana ' + aSemi2Winner + '</button>';
+
+      document.getElementById("btnA_Final_A").onclick = () => {
+        aChampion = aSemi1Winner;
+        aFinalBox.innerHTML = 'Campeón Amarillo: <b>' + aChampion + '</b>';
+        updateGrandFinal();
+      };
+      document.getElementById("btnA_Final_B").onclick = () => {
+        aChampion = aSemi2Winner;
+        aFinalBox.innerHTML = 'Campeón Amarillo: <b>' + aChampion + '</b>';
+        updateGrandFinal();
+      };
+    }
+  }
+
+  function updateGrandFinal() {
+    if (!vChampion || !aChampion) {
+      grandFinalBox.textContent = "Primero se deben definir los campeones Verde y Amarillo.";
+      return;
+    }
+    grandFinalBox.innerHTML =
+      'Gran Final: <b>' + vChampion + '</b> (Verde) vs <b>' + aChampion + '</b> (Amarillo)<br>' +
+      '<button class="secondary" id="btnGF_V">Gana ' + vChampion + '</button> ' +
+      '<button class="secondary" id="btnGF_A">Gana ' + aChampion + '</button>';
+
+    document.getElementById("btnGF_V").onclick = () => {
+      applyParadoxChampion(vChampion, "Verde", championInfo, scoreInfo);
+    };
+    document.getElementById("btnGF_A").onclick = () => {
+      applyParadoxChampion(aChampion, "Amarillo", championInfo, scoreInfo);
+    };
+  }
+
+  // Semis verde
+  document.getElementById("btnV_S1_A").onclick = () => {
+    vSemi1Winner = vSeeds[0].name;
+    updateFinalVerde();
+  };
+  document.getElementById("btnV_S1_B").onclick = () => {
+    vSemi1Winner = vSeeds[3].name;
+    updateFinalVerde();
+  };
+  document.getElementById("btnV_S2_A").onclick = () => {
+    vSemi2Winner = vSeeds[1].name;
+    updateFinalVerde();
+  };
+  document.getElementById("btnV_S2_B").onclick = () => {
+    vSemi2Winner = vSeeds[2].name;
+    updateFinalVerde();
+  };
+
+  // Semis amarillo
+  document.getElementById("btnA_S1_A").onclick = () => {
+    aSemi1Winner = aSeeds[0].name;
+    updateFinalAmarillo();
+  };
+  document.getElementById("btnA_S1_B").onclick = () => {
+    aSemi1Winner = aSeeds[3].name;
+    updateFinalAmarillo();
+  };
+  document.getElementById("btnA_S2_A").onclick = () => {
+    aSemi2Winner = aSeeds[1].name;
+    updateFinalAmarillo();
+  };
+  document.getElementById("btnA_S2_B").onclick = () => {
+    aSemi2Winner = aSeeds[2].name;
+    updateFinalAmarillo();
+  };
+}
+
+function applyParadoxChampion(name, team, championInfo, scoreInfo) {
+  paradoxChampion = name;
+  if (!paradoxBonusApplied) {
+    teamScores[team] += 100;
+    paradoxBonusApplied = true;
+    updateScoreUI();
+  }
+  championInfo.innerHTML =
+    '🏆 Campeón individual de la Paradox: <b>' + name + '</b> (Equipo ' + team + ').<br>' +
+    '+100 puntos para el Equipo ' + team + '.';
+  scoreInfo.textContent =
+    'Marcador con bonus Paradox → Verde: ' + teamScores.Verde +
+    ' | Amarillo: ' + teamScores.Amarillo;
+}
+
+// ------- EVENTOS -------
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("btnCreate").addEventListener("click", handleCreateLobby);
+  document.getElementById("btnStartDraft").addEventListener("click", handleStartDraft);
+  document.getElementById("btnGoBattles").addEventListener("click", () => {
+    goScreen("screen-battles");
+    renderCurrentBattle();
+  });
+
+  document.getElementById("togglePlayers").addEventListener("click", () => {
+    const box = document.getElementById("playersState");
+    box.classList.toggle("hidden");
+  });
+
+  document.getElementById("btnSkipToParadox").addEventListener("click", () => {
+    goScreen("screen-paradox");
+  });
+
+  document.getElementById("btnCalcParadox").addEventListener("click", () => {
+    renderParadox();
+  });
+
+  document.getElementById("btnRestart").addEventListener("click", () => {
+    resetAll();
+    document.getElementById("participantsInput").value = "";
+    document.getElementById("setupMsg").textContent = "";
+    document.getElementById("setupPreview").innerHTML = "";
+    document.getElementById("draftInfo").textContent = "";
+    document.getElementById("freeBox").innerHTML = "";
+    document.getElementById("teamVerdeBox").innerHTML = "";
+    document.getElementById("teamAmarilloBox").innerHTML = "";
+    document.getElementById("turnText").textContent = "Esperando capitanes…";
+    document.getElementById("btnGoBattles").disabled = true;
+    document.getElementById("paradoxVerde").innerHTML = "";
+    document.getElementById("paradoxAmarillo").innerHTML = "";
+    document.getElementById("paradoxBracket").innerHTML = "";
+    document.getElementById("paradoxScoreInfo").textContent = "";
+    document.getElementById("restartMsg").textContent = "Listo, podés crear una nueva Paradox.";
+    goScreen("screen-setup");
+  });
+});
+</script>
